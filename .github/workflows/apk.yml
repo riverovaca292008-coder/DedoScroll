@@ -1,0 +1,26 @@
+name: Crear APK
+on: [push, workflow_dispatch]
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - run: unzip -o proyecto.zip
+      - run: |
+          mkdir -p app/src/main/assets
+          curl -fL -o app/src/main/assets/hand_landmarker.task https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/latest/hand_landmarker.task
+      - run: gradle assembleDebug
+      - run: |
+          cp app/build/outputs/apk/debug/app-debug.apk DedoScroll.apk
+          gh release create "v${{ github.run_number }}" DedoScroll.apk --title "DedoScroll ${{ github.run_number }}" --notes "Descarga DedoScroll.apk"
+        env:
+          GH_TOKEN: ${{ github.token }}
